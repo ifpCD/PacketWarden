@@ -1,38 +1,8 @@
-﻿using System;
+using System;
 
 public abstract partial class PacketWarden<T> : IDisposable
-    where T : IPacket, new()
+    where T : struct, IPacket
 {
-    #region Registration
-    void RegisterPacket()
-    {
-        UnityEngine.Debug.Log($"Registering {typeof(T).Name}");
-
-        Network.RegisterPacket<T>(WhenReceivedInternal);
-        Network.RegisterPacket<RejectionPacket<T>>(WhenRejectionReceivedInternal);
-
-        IsRegistered = true;
-    }
-
-    void DeregisterPacket()
-    {
-        try
-        {
-            _serverRateLimiter.Clear();
-            Network.DeregisterPacket<T>();
-            Network.DeregisterPacket<RejectionPacket<T>>();
-        }
-        catch (Exception ex)
-        {
-            UnityEngine.Debug.LogError($"Packet Unregistration Failed: {ex}");
-        }
-        finally
-        {
-            IsRegistered = false;
-        }
-    }
-    #endregion
-
     #region Receiving
     void WhenReceivedInternal(ref T packet, int peerId)
     {
@@ -59,7 +29,7 @@ public abstract partial class PacketWarden<T> : IDisposable
     /// <param name="targetPeerId">If provided (and invoked by the server), the packet is sent only to this specific peer.</param>
     protected void DispatchPacket(ref T packet, int? targetPeerId = null)
     {
-        if (Network == null)
+        if (!Network.IsServer && !Network.IsClient)
             return;
 
         if (!Network.IsHeadless && IsUnauthorized(INetworkTransport.LocalPeerId))
@@ -67,9 +37,7 @@ public abstract partial class PacketWarden<T> : IDisposable
 
 #if UNITY_EDITOR || DEBUG
         if (ShouldLog)
-            UnityEngine.Debug.Log(
-                $"[PacketWarden] Sending {typeof(T).Name} at {UnityEngine.Time.time}"
-            );
+            UnityEngine.Debug.Log($"[PacketWarden] Sending {typeof(T).Name} at {UnityEngine.Time.time}");
 #endif
 
         ApplyOptimistically(ref packet);
@@ -80,26 +48,18 @@ public abstract partial class PacketWarden<T> : IDisposable
             return;
         }
 
-        // SERVER SIDE LOGIC
-        // if we are the server and we are not sending the packet to anyone specifically
         if (targetPeerId == null)
         {
             ProcessApprovedPacket(ref packet, INetworkTransport.LocalPeerId);
+            return;
         }
+
+        MutateApprovedPacket(ref packet, targetPeerId.Value);
+
+        if (targetPeerId.Value == INetworkTransport.LocalPeerId)
+            Apply(ref packet, INetworkTransport.LocalPeerId);
         else
-        {
-            // tldr - if the server is sending a packet to a specific peer, we do not apply it internally, we just send it to the peer.
-            MutateApprovedPacket(ref packet, targetPeerId.Value);
-            if (targetPeerId.Value != INetworkTransport.LocalPeerId)
-            {
-                Network.SendDataToPeer(ref packet, DeliveryType, targetPeerId.Value);
-            }
-            // if the server is sending a packet to itself, we just apply it internally.
-            else
-            {
-                Apply(ref packet, INetworkTransport.LocalPeerId);
-            }
-        }
+            Network.SendDataToPeer(ref packet, DeliveryType, targetPeerId.Value);
     }
     #endregion
 

@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Buffers;
 using LiteNetLib.Utils;
-using MemoryPack;
 
 internal class NetDataWriterBufferWriter : IBufferWriter<byte>
 {

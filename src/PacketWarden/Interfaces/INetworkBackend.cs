@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 public enum DeliveryType : byte
 {
@@ -25,14 +25,17 @@ public interface INetworkTransport : IDisposable
     bool IsHeadless { get; }
     bool IsOnline { get; }
 
-    int NetId { get; }
+    int MyId { get; }
 
     Action OnNetworkCreated { get; set; }
     Action OnNetworkDestroyed { get; set; }
+
     Action<int> OnPeerConnected { get; set; }
     Action<int> OnPeerDisconnected { get; set; }
 
-    public delegate void NetPacketHandler<T>(ref T packet, int peerId);
+    string GetAdminAuthorizationPassword(int peerId);
+
+    delegate void NetPacketHandler<T>(ref T packet, int peerId);
 
     void RegisterPacket<T>(NetPacketHandler<T> onReceive)
         where T : IPacket;
@@ -47,4 +50,8 @@ public interface INetworkTransport : IDisposable
         where T : IPacket;
 
     void DisconnectPeer(int peerId);
+
+    void Poll();
+
+    void Flush();
 }

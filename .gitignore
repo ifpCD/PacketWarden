@@ -1,1 +1,5 @@
 *.meta
+Directory.Build.props
+bin/
+obj/
+.vs/

@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using LiteNetLib.Utils;
 using MemoryPack;
 
-public static class MemoryPackLiteNetExtensions
+public static class MemoryPackLiteNetExtension
 {
     [ThreadStatic]
     private static NetDataWriterBufferWriter _cachedBufferWriter;
@@ -24,29 +24,5 @@ public static class MemoryPackLiteNetExtensions
         {
             _cachedBufferWriter.Writer = null;
         }
-    }
-
-    /// <summary>
-    /// Deserializes a MemoryPackable object directly from the NetDataReader.
-    /// </summary>
-    public static T GetPackable<T>(this NetDataReader reader)
-    {
-        var span = reader.GetRemainingBytesSpan();
-        T value = default;
-
-        int consumed = MemoryPackSerializer.Deserialize(span, ref value);
-
-        reader.SkipBytes(consumed);
-        return value;
-    }
-
-    /// <summary>
-    /// Deserializes into an existing object instance to reuse memory.
-    /// </summary>
-    public static void GetPackableInto<T>(this NetDataReader reader, ref T value)
-    {
-        var span = reader.GetRemainingBytesSpan();
-        int consumed = MemoryPackSerializer.Deserialize(span, ref value);
-        reader.SkipBytes(consumed);
     }
 }

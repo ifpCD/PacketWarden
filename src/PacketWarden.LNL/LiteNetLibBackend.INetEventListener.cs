@@ -1,22 +1,52 @@
-﻿using System.Net;
+using System;
+using System.Net;
 using System.Net.Sockets;
 using LiteNetLib;
 
 public partial class LNLBackend
 {
+    void INetEventListener.OnConnectionRequest(ConnectionRequest request)
+    {
+        if (IsServer)
+            request.AcceptIfKey(_connectionKey);
+        else
+            request.Reject();
+    }
+
     void INetEventListener.OnPeerConnected(NetPeer peer)
     {
-        UnityEngine.Debug.Log("[CLIENT] We connected to " + peer);
+        if (IsServer)
+        {
+            OnPeerConnected?.Invoke(peer.Id);
+            return;
+        }
+
+        IsClient = true;
+        IsOnline = true;
+        MyId = peer.RemoteId;
+
         OnNetworkCreated?.Invoke();
-
-        OnPeerConnected?.Invoke(peer.Id);
     }
 
-    void INetEventListener.OnNetworkError(IPEndPoint endPoint, SocketError socketErrorCode)
+    void INetEventListener.OnPeerDisconnected(NetPeer peer, DisconnectInfo disconnectInfo)
     {
-        UnityEngine.Debug.Log("[CLIENT] We received error " + socketErrorCode);
+        if (IsServer)
+        {
+            OnPeerDisconnected?.Invoke(peer.Id);
+            return;
+        }
+
+        if (!IsClient)
+            return;
+
+        IsClient = false;
+        IsOnline = false;
+        MyId = LocalPeerId;
+
+        OnNetworkDestroyed?.Invoke();
     }
 
+    // Never throws: an exception escaping PollEvents drops every event queued behind it.
     void INetEventListener.OnNetworkReceive(
         NetPeer peer,
         NetPacketReader reader,
@@ -24,10 +54,30 @@ public partial class LNLBackend
         DeliveryMethod deliveryMethod
     )
     {
-        ushort packetId = reader.GetUShort();
-        var handler = _packetHandlers[packetId];
-        handler?.Invoke(reader, peer.Id);
+        try
+        {
+            if (!reader.TryGetUInt(out uint id))
+                Malformed(peer);
+            else if (
+                _receivers.TryGetValue(id, out Receiver receiver)
+                && !receiver(reader.GetRemainingBytesSpan(), peer.Id)
+            )
+                Malformed(peer);
+        }
+        catch (Exception exception)
+        {
+            UnityEngine.Debug.LogException(exception);
+        }
     }
+
+    void Malformed(NetPeer peer)
+    {
+        if (IsServer)
+            peer.Disconnect();
+    }
+
+    void INetEventListener.OnNetworkError(IPEndPoint endPoint, SocketError socketErrorCode) =>
+        UnityEngine.Debug.Log($"[PacketWarden] Network error {socketErrorCode} with {endPoint}");
 
     void INetEventListener.OnNetworkReceiveUnconnected(
         IPEndPoint remoteEndPoint,
@@ -36,14 +86,4 @@ public partial class LNLBackend
     ) { }
 
     void INetEventListener.OnNetworkLatencyUpdate(NetPeer peer, int latency) { }
-
-    void INetEventListener.OnConnectionRequest(ConnectionRequest request)
-    {
-        request.Accept();
-    }
-
-    void INetEventListener.OnPeerDisconnected(NetPeer peer, DisconnectInfo disconnectInfo)
-    {
-        OnPeerDisconnected?.Invoke(peer.Id);
-    }
 }

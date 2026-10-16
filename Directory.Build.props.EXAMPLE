@@ -1,0 +1,6 @@
+<Project>
+	<PropertyGroup>
+		<UnityEngine>C:\Program Files\Unity\Hub\Editor\6000.7.0b1</ManagedPath>
+		<UnityEngineManaged>${UnityEngine}/Editor/Data/Managed</ManagedPath>
+	</PropertyGroup>
+</Project>
