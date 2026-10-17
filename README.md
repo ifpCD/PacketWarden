@@ -1,44 +1,43 @@
-PacketWarden is a Zero-Trust Command-Pattern Networking Framework for Unity and .NET built atop of LiteNetLib and MemoryPack.  
+# PacketWarden
 
-Every PacketWarden is a class that controls the dispatch, client prediction, server validation, rate limitting, authorization, and the application of a defined struct.  
+**PacketWarden** is a zero-trust, packet-centric networking framework for **Unity** and **.NET**, built on **LiteNetLib** and **MemoryPack**.  
 
-Unlike solutions like FishNet or Netcode For Gameobjects - PacketWarden expliticly avoids implicit RPC or state synchronization tactics across the domain, instead guardrailing the gameplay networking design towards a standardized and easily introspectable pattern.  
+Each **PacketWarden** defines the processing pipeline for a specific packet type, centralizing dispatch, authority, authorization, rate limiting, server-side validation, client-side prediction, and packet application.  
+
+Unlike higher-level networking frameworks such as **FishNet** and **Netcode for GameObjects** - **PacketWarden** avoids making implicit RPCs or automatic state synchronization the primary programming model. Instead, it provides an explicit, standardized, and inspectable approach to gameplay networking, where packet behavior and its associated policies are defined in one place.  
+
+**PacketWarden** intentionally favors explicitness over convenience.  This introduces more upfront boilerplate, but makes networking behavior easier to trace, reason about, audit, and extend.
 
 # Usage
-Out the box, PacketWarden requires more boilerplate.  
 ```cs
 [MemoryPackable]
-public partial struct MoneyResyncPacket : IPacket
+public partial struct PlayerJumpPacket : IPacket
 {
     [MemoryPackAllowSerialize]
-    public Player player; // MemoryPack allows you to provide custom class serialization, such as a stable ID.
-    public int newMoney;
+    public Player player; // MemoryPack let you provide custom class serialization, such as a stable ID.
 }
 
-public class MoneyResyncPacketWarden : LambdaPacketWarden<MoneyResyncPacket>
+public class PlayerJumpPacketWarden : PacketWarden<PlayerJumpPacket>
 {
-    public void Send(Player player, int newMoney)
+    // Client sends this
+    public void Send(Player player)
     {
-        var packet = new MoneyResyncPacket
-        {
-            player = player,
-            newMoney = newMoney
-        };
+        var packet = new PlayerJumpPacket { player = player };
 
-        DispatchPacket(ref packet); // Hand off to PacketWarden internals where it's auto serialized and dispatched.
+        DispatchPacket(ref packet); // Hand off to PacketWarden internals.
     }
 
-    // PacketWarden internals will invoke this if the packet has been approved.
-    protected override void Apply(MoneyResyncPacket packet, int peerId)
-    {
-        packet.player.Context.SetMoney(packet.newMoney);
-    }
-
-    // ApplyOptimistically      (Client Prediction for VFX/SFX)
-    // ApplyRejection           (Client Rollback tactic for packet rejection)
-    // Authority                (Anyone, Admin, Server Only)
-    // Validate                 (Server-side packet validation)
+    // Authority                (Server-side gate; Anyone, Admin, Server Only)
+    // Validate                 (Server-side packet-specific validation)
     // MutateApprovedPacket     (Server-side post-approval data stamping)
-    // ProcessApprovedPacket    (Server-side routing of an approved packet)
+    // ProcessApprovedPacket    (Server-side routing tactic of an approved packet)
+    // ApplyOptimistically      (Packet approval prediction for VFX/SFX)
+    // ApplyRejection           (Client-side rollback tactic for packet rejections)
+
+    // Whenever a packet has been approved by the server - it's broadcasted and sent here.
+    protected override void Apply(PlayerJumpPacket packet, int peerId)
+    {
+        packet.player.Jump();
+    }
 }
 ```
