@@ -1,5 +1,7 @@
 using System;
 
+namespace PacketWarden;
+
 /// <summary>
 /// The core abstract manager for a specific network packet. <br/>
 /// Handles rate limiting, authority validation, sanitization, server-side broadcasting, <br/>

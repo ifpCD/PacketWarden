@@ -2,6 +2,8 @@ using System;
 using System.Buffers;
 using LiteNetLib.Utils;
 
+namespace PacketWarden.LiteNetLib;
+
 internal class NetDataWriterBufferWriter : IBufferWriter<byte>
 {
     public NetDataWriter Writer;

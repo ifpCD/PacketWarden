@@ -1,5 +1,8 @@
 using System;
 
+namespace PacketWarden;
+
+// p1 todo: stop using this
 public static class PacketIdCache<T>
 {
     public static readonly uint Id = Hash(typeof(T), 2166136261);

@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Sockets;
 using LiteNetLib;
 
+namespace PacketWarden.LiteNetLib;
+
 public partial class LNLBackend
 {
     void INetEventListener.OnConnectionRequest(ConnectionRequest request)
@@ -41,7 +43,7 @@ public partial class LNLBackend
 
         IsClient = false;
         IsOnline = false;
-        MyId = LocalPeerId;
+        MyId = INetworkTransport.LocalPeerId;
 
         OnNetworkDestroyed?.Invoke();
     }

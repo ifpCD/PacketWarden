@@ -1,5 +1,7 @@
 using MemoryPack;
 
+namespace PacketWarden;
+
 [MemoryPackable]
 public partial struct AuthorizationPacket : IPacket
 {

@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
 
+namespace PacketWarden;
+
 public abstract partial class PacketWarden<T> : IDisposable
     where T : struct, IPacket
 {

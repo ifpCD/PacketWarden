@@ -1,5 +1,7 @@
 using System;
 
+namespace PacketWarden;
+
 public enum DeliveryType : byte
 {
     ReliableUnordered = 0,

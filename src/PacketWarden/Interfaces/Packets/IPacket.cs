@@ -1,3 +1,5 @@
-﻿public interface IPacket 
+﻿namespace PacketWarden;
+
+public interface IPacket 
 { 
 }

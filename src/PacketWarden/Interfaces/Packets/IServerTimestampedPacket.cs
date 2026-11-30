@@ -1,4 +1,6 @@
-﻿/// <summary>
+﻿namespace PacketWarden;
+
+/// <summary>
 /// Server ultimately decides the timestamp of the packet. Must be manually overidden in MutateApprovedPacket
 /// </summary>
 public interface IServerTimestampedPacket

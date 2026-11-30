@@ -2,6 +2,8 @@ using System;
 using LiteNetLib.Utils;
 using MemoryPack;
 
+namespace PacketWarden.LiteNetLib;
+
 public static class MemoryPackLiteNetExtension
 {
     [ThreadStatic]

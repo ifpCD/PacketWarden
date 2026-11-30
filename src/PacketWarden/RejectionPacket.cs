@@ -1,5 +1,7 @@
 using MemoryPack;
 
+namespace PacketWarden;
+
 public enum RejectReason : byte
 {
     None,

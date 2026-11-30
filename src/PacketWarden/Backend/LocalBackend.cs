@@ -1,4 +1,7 @@
 using System;
+
+namespace PacketWarden;
+
 using static INetworkTransport;
 
 public class LocalBackend : INetworkTransport

@@ -4,6 +4,9 @@ using System.Net;
 using LiteNetLib;
 using LiteNetLib.Utils;
 using MemoryPack;
+
+namespace PacketWarden.LiteNetLib;
+
 using static INetworkTransport;
 
 public partial class LNLBackend : INetworkTransport, IDisposable, INetEventListener

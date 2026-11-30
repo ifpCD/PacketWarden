@@ -1,3 +1,5 @@
+namespace PacketWarden;
+
 public enum Authority
 {
     Anyone,
